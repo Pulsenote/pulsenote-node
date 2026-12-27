@@ -24,7 +24,13 @@ export const NotificationStatus = {
   DELIVERED: 'DELIVERED',
   FAILED: 'FAILED',
   BOUNCED: 'BOUNCED',
-} as const satisfies Record<string, NotificationStatus>;
+  /** Rendered and stored, never delivered: the account has no verified sending domain. */
+  SANDBOX: 'SANDBOX',
+  /** Sent with a future `sendAt` and waiting for it. */
+  SCHEDULED: 'SCHEDULED',
+  /** A scheduled message cancelled before it went out. */
+  CANCELED: 'CANCELED',
+} as const satisfies Record<NotificationStatus, NotificationStatus>;
 
 /** Verification status of a sender domain. */
 export type DomainStatus = Schemas['DomainDto']['status'];
@@ -122,6 +128,108 @@ export type SendMessageParams = Schemas['SendMessageDto'];
 /** What {@link Messages.send} returns: the queued notification's id. */
 export type SendMessageResult = Schemas['SendMessageResponseDto'];
 
+/** What {@link Notifications.cancel} returns. */
+export type CancelNotificationResult = Schemas['CancelNotificationResponseDto'];
+
+/** What {@link Notifications.reschedule} returns: the new send time. */
+export type RescheduleNotificationResult = Schemas['RescheduleNotificationResponseDto'];
+
+/** Body for {@link Notifications.reschedule}. A `Date` is sent as UTC. */
+export interface RescheduleNotificationParams {
+  /** ISO 8601 with a timezone offset, at most 30 days ahead. A time already reached sends it now. */
+  sendAt: string | Date;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Pulsecheck                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/** `http` probes a URL; `heartbeat` waits for your job to call its `pingUrl`. */
+export type MonitorType = Schemas['MonitorDto']['type'];
+
+/** Current state of a {@link Monitor}. */
+export type MonitorStatus = Schemas['MonitorDto']['status'];
+
+/** An HTTP or heartbeat monitor. */
+export type Monitor = Schemas['MonitorDto'];
+
+/** Uptime percentages over a day, a week and a month (list results only). */
+export type MonitorUptime = Schemas['MonitorUptimeDto'];
+
+/** One check of an HTTP monitor. */
+export type MonitorCheck = Schemas['MonitorCheckDto'];
+
+/** An outage of a monitor, open or resolved. */
+export type MonitorIncident = Schemas['MonitorIncidentDto'];
+
+/** Body for {@link Monitors.create}. */
+export type CreateMonitorParams = Schemas['CreateMonitorDto'];
+
+/** Body for {@link Monitors.update}. Every field is optional; `null` clears a nullable one. */
+export type UpdateMonitorParams = Schemas['UpdateMonitorDto'];
+
+/** Filters for {@link Monitors.checks}. */
+export interface ListMonitorChecksParams {
+  /** How many checks to return, newest first. Server default 100, at most 500. */
+  limit?: number;
+}
+
+/** Acknowledgement returned when a monitor is deleted. */
+export type MonitorRemoved = Schemas['MonitorRemovedDto'];
+
+/** Where an {@link AlertChannel} sends: extra e-mail recipients or a Slack webhook. */
+export type AlertChannelType = Schemas['AlertChannelDto']['type'];
+
+/** Somewhere Pulsecheck alerts go besides the account's owners and admins. */
+export type AlertChannel = Schemas['AlertChannelDto'];
+
+/**
+ * Body for {@link AlertChannels.create}: a Slack incoming-webhook URL, or up to
+ * ten extra e-mail recipients.
+ */
+export type CreateAlertChannelParams =
+  | { type: 'slack'; name?: string; webhookUrl: string; emails?: never }
+  | { type: 'email'; name?: string; emails: string[]; webhookUrl?: never };
+
+/** Outcome of {@link AlertChannels.test}. */
+export type AlertChannelTestResult = Schemas['AlertChannelTestDto'];
+
+/** Acknowledgement returned when an alert channel is removed. */
+export type AlertChannelRemoved = Schemas['AlertChannelRemovedDto'];
+
+/** One step of an {@link EscalationPolicy}. */
+export type EscalationStep = Schemas['EscalationStepDto'];
+
+/** Who is alerted, and when, while an incident stays unacknowledged. */
+export type EscalationPolicy = Schemas['EscalationPolicyDto'];
+
+/** Body for {@link EscalationPolicies.create}. */
+export type CreateEscalationPolicyParams = Schemas['CreateEscalationPolicyDto'];
+
+/** Body for {@link EscalationPolicies.update}. */
+export type UpdateEscalationPolicyParams = Schemas['UpdateEscalationPolicyDto'];
+
+/** Acknowledgement returned when an escalation policy is removed. */
+export type EscalationPolicyRemoved = Schemas['EscalationPolicyRemovedDto'];
+
+/** A public status page at `pulsenote.eu/status/<slug>`. */
+export type StatusPage = Schemas['StatusPageDto'];
+
+/** A monitor as shown on a {@link StatusPage}. */
+export type StatusPageMonitor = Schemas['StatusPageMonitorDto'];
+
+/** A monitor to put on a status page, optionally under a public name. */
+export type StatusPageMonitorInput = Schemas['StatusPageMonitorInput'];
+
+/** Body for {@link StatusPages.create}. */
+export type CreateStatusPageParams = Schemas['CreateStatusPageDto'];
+
+/** Body for {@link StatusPages.update}. */
+export type UpdateStatusPageParams = Schemas['UpdateStatusPageDto'];
+
+/** Acknowledgement returned when a status page is deleted. */
+export type StatusPageRemoved = Schemas['StatusPageRemovedDto'];
+
 /** Body returned by the delete endpoints. */
 export interface DeletedResult {
   deleted: boolean;
@@ -211,6 +319,18 @@ interface SendEmailBase {
    * complaint rates into the ones that protect your password resets.
    */
   stream?: MessageStream;
+  /**
+   * Send at this time instead of now — at most 30 days ahead. A string must be
+   * ISO 8601 with a timezone offset (`2026-12-24T09:00:00+01:00` or `…Z`); a
+   * `Date` is sent as UTC.
+   *
+   * The message is accepted with status `SCHEDULED` and every check (allowance,
+   * sender domain, template) runs now. A time a few seconds away, or up to an
+   * hour in the past, sends now. Not available with `attachments`. Move it with
+   * {@link Notifications.reschedule} or call it off with
+   * {@link Notifications.cancel} until it goes out.
+   */
+  sendAt?: string | Date;
 }
 
 /** Send a raw HTML body. */

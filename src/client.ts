@@ -5,7 +5,11 @@ import {
   type Logger,
   type RequestOptions,
 } from './http.js';
+import { AlertChannels } from './resources/alert-channels.js';
 import { Domains } from './resources/domains.js';
+import { EscalationPolicies } from './resources/escalation-policies.js';
+import { Monitors } from './resources/monitors.js';
+import { StatusPages } from './resources/status-pages.js';
 import { Suppressions } from './resources/suppressions.js';
 import { Destinations, Messages } from './resources/destinations.js';
 import { Notifications } from './resources/notifications.js';
@@ -34,8 +38,9 @@ export interface PulsenoteOptions {
    * `GET`, `PUT` and `DELETE` are replayed on connection failures, timeouts,
    * `408`, `429` and `5xx`. A `POST` is only replayed on `429`, because the
    * API has no idempotency keys and a resent `notifications.send` would
-   * deliver the email twice. The two read-only `POST` endpoints
-   * (`templates.render`, `domains.verify`) opt back in internally.
+   * deliver the email twice. The `POST` endpoints that are safe to repeat
+   * (`templates.render`, `domains.verify`, `monitors.pause`, `monitors.resume`)
+   * opt back in internally.
    */
   maxRetries?: number;
   /** Base backoff delay in ms, doubled per attempt and jittered. Default `500`. */
@@ -88,6 +93,15 @@ export class Pulsenote {
   /** Send messages to a destination by name. */
   readonly messages: Messages;
 
+  /** Pulsecheck: HTTP and heartbeat monitors, their checks and incidents. */
+  readonly monitors: Monitors;
+  /** Pulsecheck: Slack and extra e-mail recipients for alerts. */
+  readonly alertChannels: AlertChannels;
+  /** Pulsecheck: who is alerted, and when, until someone acknowledges. */
+  readonly escalationPolicies: EscalationPolicies;
+  /** Pulsecheck: public status pages built from your monitors. */
+  readonly statusPages: StatusPages;
+
   /** Resolved base URL, after option and environment fallbacks. */
   readonly baseUrl: string;
 
@@ -130,6 +144,10 @@ export class Pulsenote {
     this.suppressions = new Suppressions(this.transport);
     this.destinations = new Destinations(this.transport);
     this.messages = new Messages(this.transport);
+    this.monitors = new Monitors(this.transport);
+    this.alertChannels = new AlertChannels(this.transport);
+    this.escalationPolicies = new EscalationPolicies(this.transport);
+    this.statusPages = new StatusPages(this.transport);
   }
 
   /**

@@ -4,6 +4,62 @@
  */
 
 export interface paths {
+    "/api/v1/alert-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List alert channels */
+        get: operations["listAlertChannels"];
+        put?: never;
+        /** Add a Slack webhook or extra e-mail recipients */
+        post: operations["createAlertChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alert-channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an alert channel */
+        get: operations["getAlertChannel"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove an alert channel
+         * @description Escalation steps that named it fall back to the owners and admins.
+         */
+        delete: operations["deleteAlertChannel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alert-channels/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test message (Slack); a success clears a broken channel */
+        post: operations["testAlertChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/destinations": {
         parameters: {
             query?: never;
@@ -161,6 +217,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/escalation-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List escalation policies */
+        get: operations["listEscalationPolicies"];
+        put?: never;
+        /** Create an escalation policy */
+        post: operations["createEscalationPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalation-policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an escalation policy */
+        get: operations["getEscalationPolicy"];
+        put?: never;
+        post?: never;
+        /** Remove an escalation policy; its monitors fall back to the default */
+        delete: operations["deleteEscalationPolicy"];
+        options?: never;
+        head?: never;
+        /**
+         * Change an escalation policy
+         * @description Incidents already under way keep the policy they started with; the change applies from the next incident.
+         */
+        patch: operations["updateEscalationPolicy"];
+        trace?: never;
+    };
     "/api/v1/messages": {
         parameters: {
             query?: never;
@@ -175,6 +271,131 @@ export interface paths {
          * @description Queues a message for a registered destination and returns at once. It counts towards the same monthly allowance as e-mail. No sending domain is needed.
          */
         post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List monitors with uptime */
+        get: operations["listMonitors"];
+        put?: never;
+        /**
+         * Create an HTTP or heartbeat monitor
+         * @description For HTTP, only `url` is required. Private, reserved and internal addresses are rejected.
+         */
+        post: operations["createMonitor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a monitor */
+        get: operations["getMonitor"];
+        put?: never;
+        post?: never;
+        /** Delete a monitor and its history */
+        delete: operations["deleteMonitor"];
+        options?: never;
+        head?: never;
+        /** Update a monitor */
+        patch: operations["updateMonitor"];
+        trace?: never;
+    };
+    "/api/v1/monitors/{id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent check results, newest first */
+        get: operations["listMonitorChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitors/{id}/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incidents, newest first */
+        get: operations["listMonitorIncidents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitors/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop checking without deleting */
+        post: operations["pauseMonitor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitors/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused monitor */
+        post: operations["resumeMonitor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitors/{id}/rotate-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a new ping URL for a heartbeat; the old one stops working */
+        post: operations["rotateMonitorToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -218,6 +439,30 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Reschedule a scheduled email
+         * @description Moves a message sent with `sendAt` to another time while it is still scheduled. Answers 409 once it has been released.
+         */
+        patch: operations["rescheduleNotification"];
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a scheduled email
+         * @description Cancels a message sent with `sendAt` that has not gone out yet. It is never sent and gives its recipients back to the plan allowance. Answers 409 once the message has been released (or for a message that was never scheduled).
+         */
+        post: operations["cancelNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -254,7 +499,7 @@ export interface paths {
          * Send an email notification
          * @description Queues an email for delivery. Returns immediately with the notification ID.
          *
-         *     **Sandbox:** if your account has no verified sending domain yet, the message is rendered and stored for preview but never delivered, and the response comes back with `status: "SANDBOX"` and `sandbox: true`. Everything else behaves identically — including the `from` address you pass — so verifying a domain in Settings is the only change needed to start sending for real. Sandbox is capped at 50 messages/month and does not consume your plan allowance.
+         *     **Sandbox:** if your account has no verified sending domain yet, the message is rendered and stored for preview but never delivered, and the response comes back with `status: "SANDBOX"` and `sandbox: true`. Everything else behaves identically — including the `from` address you pass — so verifying a domain under Domains in the dashboard is the only change needed to start sending for real. Sandbox is capped at 50 messages/month and does not consume your plan allowance.
          */
         post: operations["sendNotification"];
         delete?: never;
@@ -278,6 +523,78 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/status-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List status pages */
+        get: operations["listStatusPages"];
+        put?: never;
+        /** Create a status page */
+        post: operations["createStatusPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/status-pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a status page */
+        get: operations["getStatusPage"];
+        put?: never;
+        post?: never;
+        /** Delete a status page (its monitors stay) */
+        delete: operations["deleteStatusPage"];
+        options?: never;
+        head?: never;
+        /** Change title, address, description, publication and (optionally) the monitor list, in one transaction */
+        patch: operations["updateStatusPage"];
+        trace?: never;
+    };
+    "/api/v1/status-pages/{id}/monitors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the page’s monitors (attach, detach, reorder) */
+        put: operations["setStatusPageMonitors"];
+        /** Add one monitor at the end of the page */
+        post: operations["attachStatusPageMonitor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/status-pages/{id}/monitors/{monitorId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take one monitor off the page */
+        delete: operations["detachStatusPageMonitor"];
         options?: never;
         head?: never;
         patch?: never;
@@ -459,7 +776,7 @@ export interface components {
              * @description Default from address for this domain. Defaults to noreply@<domain>.
              */
             fromEmail?: string;
-            /** @description Default display name for this domain. */
+            /** @description Default display name for this domain. May not contain < > or a line break. */
             fromName?: string;
             /**
              * @description AWS region to host this domain’s SES identity in (data residency / jurisdiction of processing). Must be a supported region; defaults to the platform region if omitted.
@@ -493,9 +810,70 @@ export interface components {
              */
             stream?: "transactional" | "broadcast";
         };
+        AlertChannelDto: {
+            /**
+             * Format: date-time
+             * @description When the destination stopped accepting alerts.
+             */
+            brokenAt: string | null;
+            brokenReason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description Masked destination. The webhook URL itself is never returned — it is a credential.
+             * @example hooks.slack.com/…/AbCd
+             */
+            displayHint: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastDeliveredAt: string | null;
+            /** @example #ops-alerts */
+            name: string;
+            /** @enum {string} */
+            type: "email" | "slack";
+        };
+        AlertChannelRemovedDto: {
+            /** @example Alert channel removed */
+            message: string;
+        };
+        AlertChannelTestDto: {
+            /** @description Why it was not sent. */
+            reason?: string;
+            /**
+             * @description `sent`: Slack took it (a broken flag is cleared). `broken`: Slack refused the webhook for good. `failed`: try again later.
+             * @enum {string}
+             */
+            status: "sent" | "broken" | "failed";
+        };
         BatchSendDto: {
             /** @description Up to 500 messages to queue in one call. */
             messages: components["schemas"]["SendEmailDto"][];
+        };
+        CancelNotificationResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "CANCELED";
+        };
+        CreateAlertChannelDto: {
+            /**
+             * @description E-mail only: up to 10 extra recipients beyond the team's owners and admins.
+             * @example [
+             *       "oncall@example.com"
+             *     ]
+             */
+            emails?: string[];
+            /** @example #ops-alerts */
+            name?: string;
+            /** @enum {string} */
+            type: "email" | "slack";
+            /**
+             * Format: uri
+             * @description Slack only: an incoming-webhook URL, https://hooks.slack.com/services/…
+             * @example https://hooks.slack.com/services/T000/B000/XXXXXXXX
+             */
+            webhookUrl?: string;
         };
         CreatedDestinationDto: {
             /** Format: date-time */
@@ -531,6 +909,70 @@ export interface components {
             type: "slack" | "teams" | "discord" | "google_chat" | "webhook";
             /** @description The webhook URL from Slack, Teams (Workflows), Discord or Google Chat, or your own HTTPS endpoint. Not used for Slack when `token` is given. Stored encrypted and never shown again. */
             url?: string;
+        };
+        CreateEscalationPolicyDto: {
+            /**
+             * @description The policy for every monitor without its own. At most one per account; setting it moves the flag here.
+             * @default false
+             */
+            isDefault?: boolean;
+            /** @example Business hours on-call */
+            name: string;
+            /** @description Repeat the last step this often until somebody acknowledges, at most 12 times. Null (the default): the last step goes out once. */
+            repeatLastStepMinutes?: number | null;
+            steps: components["schemas"]["EscalationStepDto"][];
+        };
+        CreateMonitorDto: {
+            /**
+             * Format: uuid
+             * @description Escalation policy for this monitor's incidents. Null or omitted: the account's default policy.
+             */
+            escalationPolicyId?: string | null;
+            /** @description Exact status code to require. Omit or null for any 2xx. */
+            expectedStatus?: number | null;
+            /**
+             * @description Heartbeat only: how late a ping may be before it counts as missed.
+             * @default 300
+             */
+            graceSeconds?: number;
+            /**
+             * @description Seconds between checks (HTTP) or between expected pings (heartbeat). Floor depends on the plan.
+             * @example 300
+             */
+            intervalSeconds?: number;
+            /** @description Defaults to the host for HTTP monitors. */
+            name?: string;
+            /**
+             * @description Warn before the certificate expires (https only).
+             * @default true
+             */
+            sslCheck?: boolean;
+            /** @default 10000 */
+            timeoutMs?: number;
+            /**
+             * @default http
+             * @enum {string}
+             */
+            type?: "http" | "heartbeat";
+            /**
+             * @description Required for HTTP monitors, rejected for heartbeats. http/https only, public addresses only.
+             * @example https://example.com/health
+             */
+            url?: string;
+        };
+        CreateStatusPageDto: {
+            description?: string | null;
+            /** @default false */
+            isPublished?: boolean;
+            /** @description Monitors to show, in order. */
+            monitors?: components["schemas"]["StatusPageMonitorInput"][];
+            /**
+             * @description The address: pulsenote.eu/status/<slug>. 3–48 lowercase letters, digits and hyphens. Derived from the title when omitted.
+             * @example acme
+             */
+            slug?: string;
+            /** @example Acme status */
+            title: string;
         };
         DestinationDto: {
             /** Format: date-time */
@@ -592,7 +1034,7 @@ export interface components {
             /** @description Whether this is the tenant default sender domain. */
             isDefault: boolean;
             /** @description AWS SES region this domain sends from (null = platform default). */
-            region?: string;
+            region?: string | null;
             /** @description Whether the SPF (MAIL FROM) record is verified. */
             spfVerified: boolean;
             /**
@@ -618,6 +1060,36 @@ export interface components {
             /** @description File name shown to the recipient, e.g. `invoice-2026-08.pdf`. */
             filename: string;
         };
+        EscalationPolicyDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            isDefault: boolean;
+            /** @description Monitors that use this policy as their own. */
+            monitorCount: number;
+            name: string;
+            /** @description Repeat the last step this often until acknowledged; null = once. */
+            repeatLastStepMinutes: number | null;
+            steps: components["schemas"]["EscalationStepDto"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EscalationPolicyRemovedDto: {
+            /** @example Escalation policy removed */
+            message: string;
+        };
+        EscalationStepDto: {
+            /**
+             * @description Minutes after the first alert. The first step is the first alert itself and must be 0.
+             * @example 0
+             */
+            afterMinutes: number;
+            /** @description Alert channels this step goes to. */
+            alertChannelIds: string[];
+            /** @description Also e-mail the account's active owners and admins. */
+            notifyOwnersAndAdmins: boolean;
+        };
         ExportedTemplateDto: {
             /** @description Template body (HTML). */
             body: string;
@@ -628,7 +1100,7 @@ export interface components {
             /** @description Arbitrary template metadata. */
             metadata?: {
                 [key: string]: unknown;
-            };
+            } | null;
             name: string;
             /** @description URL-safe identifier, unique per locale. */
             slug: string;
@@ -643,6 +1115,11 @@ export interface components {
         };
         ImportTemplatesDto: {
             /**
+             * Format: date-time
+             * @description When the file was exported. Ignored; accepted so an export can be imported unchanged.
+             */
+            exportedAt?: string;
+            /**
              * @description What to do with a template that already exists (same slug + locale).
              * @default skip
              * @enum {string}
@@ -655,6 +1132,96 @@ export interface components {
              */
             version?: number;
         };
+        MonitorCheckDto: {
+            /** Format: date-time */
+            checkedAt: string;
+            error: string | null;
+            ok: boolean;
+            responseTimeMs: number | null;
+            statusCode: number | null;
+        };
+        MonitorDto: {
+            /** @description List only. Mean response time of successful checks over 24 hours. */
+            avgResponseTimeMs?: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description Own escalation policy; null uses the account's default.
+             */
+            escalationPolicyId: string | null;
+            expectedStatus: number | null;
+            graceSeconds: number;
+            /** Format: uuid */
+            id: string;
+            intervalSeconds: number;
+            /** Format: date-time */
+            lastCheckedAt: string | null;
+            lastError: string | null;
+            /** Format: date-time */
+            lastPingAt: string | null;
+            lastResponseTimeMs: number | null;
+            lastStatusCode: number | null;
+            name: string;
+            /**
+             * @description `user`: paused by a person or a key. `plan_limit`: paused after a downgrade left more monitors than the plan allows.
+             * @enum {string|null}
+             */
+            pausedReason: "user" | "plan_limit" | null;
+            /** @description Heartbeat only — call this URL at the end of every run. */
+            pingUrl: string | null;
+            /**
+             * @description Probe location. Every check runs from Amsterdam today.
+             * @example ams3
+             */
+            region: string;
+            sslCheck: boolean;
+            /** Format: date-time */
+            sslExpiresAt: string | null;
+            /** @enum {string} */
+            status: "pending" | "up" | "down" | "paused";
+            timeoutMs: number;
+            /** @enum {string} */
+            type: "http" | "heartbeat";
+            /** @description List only. */
+            uptime?: components["schemas"]["MonitorUptimeDto"];
+            /**
+             * @description HTTP only; null for heartbeats.
+             * @example https://example.com/health
+             */
+            url: string | null;
+        };
+        MonitorIncidentDto: {
+            /** Format: date-time */
+            acknowledgedAt: string | null;
+            /** @description Who took it: a member, an e-mail address, or `Slack: <channel>`. */
+            acknowledgedBy: string | null;
+            /** @enum {string|null} */
+            acknowledgedVia: "link" | "dashboard" | null;
+            /** @example HTTP 503 */
+            cause: string;
+            /** @description Highest escalation step sent after the first alert (1 = the first escalation); null when it never escalated. */
+            escalatedToStep: number | null;
+            /** Format: uuid */
+            id: string;
+            /** @description How many times the last step was repeated because nobody took the incident (GP-424). */
+            remindersSent: number;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            statusCode: number | null;
+        };
+        MonitorRemovedDto: {
+            /** @example Monitor removed */
+            message: string;
+        };
+        MonitorUptimeDto: {
+            /** @description Percent over 24 hours; null before the first verdict. */
+            day: number | null;
+            month: number | null;
+            week: number | null;
+        };
         NotificationDto: {
             /** Format: date-time */
             createdAt: string;
@@ -662,41 +1229,46 @@ export interface components {
              * Format: date-time
              * @description When delivery was confirmed.
              */
-            deliveredAt?: string;
+            deliveredAt?: string | null;
             /**
              * Format: date-time
              * @description When the send failed.
              */
-            failedAt?: string;
-            /** @description Reason for failure, if failed or bounced. */
-            failureReason?: string;
+            failedAt?: string | null;
+            /** @description Reason for failure, if failed or bounced; for a scheduled message cancelled by Pulsenote, why. */
+            failureReason?: string | null;
             /** @description Sender email address. */
             fromAddress?: string;
             /** Format: uuid */
             id: string;
             /** @description Upstream provider (SES) message ID. */
-            providerMessageId?: string;
+            providerMessageId?: string | null;
             /** @description Recipient email address. */
             recipient: string;
             /**
              * Format: date-time
+             * @description For a message sent with `sendAt`: the time it was scheduled for (kept after it went out). Null otherwise.
+             */
+            scheduledAt?: string | null;
+            /**
+             * Format: date-time
              * @description When the email was handed to the provider.
              */
-            sentAt?: string;
+            sentAt?: string | null;
             /**
              * @description Current delivery status.
              * @enum {string}
              */
-            status: "PENDING" | "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "BOUNCED" | "SANDBOX";
+            status: "PENDING" | "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "BOUNCED" | "SANDBOX" | "SCHEDULED" | "CANCELED";
             /** @description Email subject line. */
             subject?: string;
             /**
              * Format: uuid
              * @description ID of the template used, if any.
              */
-            templateId?: string;
+            templateId?: string | null;
             /** @description Name of the template used, if any. */
-            templateName?: string;
+            templateName?: string | null;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -762,6 +1334,10 @@ export interface components {
             }[];
             /** @description Complaint count and the number of messages the provider accepted. Open and click counts are deliberately absent — SES is not configured to emit those events, so any figure here would be a constant zero. */
             engagement: components["schemas"]["NotificationEngagementDto"];
+            /** @description The last 30 days and the 30 before, with the same rates: what a trend is read from. The all-time rates above barely move. */
+            periods: components["schemas"]["StatsPeriodsDto"];
+            /** @description Notifications in the previous calendar month up to the same point — the comparison for thisMonth, which a whole month would always beat. */
+            previousMonthToDate: number;
             /** @description Delivery, bounce and complaint rates across all streams. */
             rates: components["schemas"]["NotificationRatesDto"];
             /** @description Total notifications sent this calendar month. */
@@ -792,6 +1368,25 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        RescheduleNotificationDto: {
+            /**
+             * Format: date-time
+             * @description The new time, under the same rules as `sendAt` on send: ISO 8601 with a timezone offset, at most 30 days ahead. A time already reached sends it now.
+             * @example 2026-12-24T09:00:00+01:00
+             */
+            sendAt: string;
+        };
+        RescheduleNotificationResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the message will now be sent.
+             */
+            scheduledAt: string;
+            /** @enum {string} */
+            status: "SCHEDULED";
+        };
         SendEmailDto: {
             /** @description Files to attach, up to 20 per message and 10 MB in total (decoded). */
             attachments?: components["schemas"]["EmailAttachmentDto"][];
@@ -799,7 +1394,7 @@ export interface components {
             bcc?: string[];
             /** @description Carbon-copy recipients, visible to everyone on the message. Accepts a single address or a list. Counts toward the 50-recipient limit shared with `to` and `bcc`. */
             cc?: string[];
-            /** @description Sender address on a verified domain. Defaults to the tenant default sender. */
+            /** @description Sender address on a verified domain, optionally with a display name: `billing@acme.com` or `Acme Billing <billing@acme.com>`. A name given here replaces the domain's default sender name for this message. Defaults to the tenant default sender. */
             from?: string;
             /** @description Raw HTML body (when not using a template). */
             html?: string;
@@ -807,6 +1402,12 @@ export interface components {
             locale?: string;
             /** @description Where replies should go, when that differs from `from`. Accepts a single address or a list. Unlike `from`, these addresses do not need to be on a verified domain. */
             replyTo?: string[];
+            /**
+             * Format: date-time
+             * @description Send at this time instead of now: an ISO 8601 date-time with a timezone offset (`Z` or `+01:00`), at most 30 days ahead. The message is accepted with status `SCHEDULED` and every check (plan allowance, sender domain, template) runs now; it counts toward the allowance of the day it was accepted. A time less than a few seconds away, or up to an hour in the past, sends now; further in the past is a 400. Cancel it with `POST /api/v1/notifications/{id}/cancel` or move it with `PATCH /api/v1/notifications/{id}` until it goes out. Not available with attachments. A sandboxed message is rendered at once.
+             * @example 2026-12-24T09:00:00+01:00
+             */
+            sendAt?: string;
             /**
              * @description Message stream — transactional (default) or broadcast. Isolates reputation + suppression.
              * @enum {string}
@@ -846,13 +1447,21 @@ export interface components {
             /** @description Present and `true` only in sandbox mode. Check this in your integration tests to assert you are sending for real. Verify a sending domain to leave sandbox — no code changes are required. */
             sandbox?: boolean;
             /**
-             * @description Status at time of acceptance. `QUEUED` for a normal send. `SANDBOX` when the account has no verified sending domain — the message is rendered and stored for preview but never delivered.
+             * Format: date-time
+             * @description Present when the message was scheduled (`status: "SCHEDULED"`): when it will be sent.
+             */
+            scheduledAt?: string;
+            /**
+             * @description Status at time of acceptance. `QUEUED` for a normal send. `SCHEDULED` for a send with a future `sendAt`. `SANDBOX` when the account has no verified sending domain — the message is rendered and stored for preview but never delivered.
              * @enum {string}
              */
-            status: "PENDING" | "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "BOUNCED" | "SANDBOX";
+            status: "PENDING" | "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "BOUNCED" | "SANDBOX" | "SCHEDULED" | "CANCELED";
         };
         SendMessageDto: {
-            /** @example Order #1042 from Ada Lovelace — €240.00 */
+            /**
+             * @description The message. It never notifies anyone: mentions such as `<!channel>`, `<!here>`, `<@U123>` (Slack), `<users/all>` (Google Chat) and `@everyone` (Discord) arrive as plain text, in the title too. Links `<https://…|label>`, `<https://…>` and `<mailto:…>` still work in Slack and Google Chat. A webhook destination receives the text exactly as sent.
+             * @example Order #1042 from Ada Lovelace — €240.00
+             */
             text: string;
             /** @example New order */
             title?: string;
@@ -868,6 +1477,85 @@ export interface components {
             id: string;
             /** @example QUEUED */
             status: string;
+        };
+        SetStatusPageMonitorsDto: {
+            /** @description The full list, in display order. Replaces what the page had: attach, detach and reorder in one call. */
+            monitors: components["schemas"]["StatusPageMonitorInput"][];
+        };
+        StatsPeriodDto: {
+            /** @description Messages the provider accepted (SENT or DELIVERED). */
+            accepted: number;
+            /** @description Messages reported as spam. */
+            complaints: number;
+            /**
+             * @description Count keyed by status, for the window.
+             * @example {
+             *       "DELIVERED": 120,
+             *       "BOUNCED": 3
+             *     }
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Format: date-time
+             * @description Window start, inclusive.
+             */
+            from: string;
+            /** @description Messages with an outcome: the denominator of the delivery and bounce rates (queued, pending and sandbox messages excluded). */
+            processed: number;
+            rates: components["schemas"]["NotificationRatesDto"];
+            /**
+             * Format: date-time
+             * @description Window end, exclusive.
+             */
+            to: string;
+            /** @description Notifications created in the window. */
+            total: number;
+        };
+        StatsPeriodsDto: {
+            /** @description The last 30 days, ending now. */
+            current: components["schemas"]["StatsPeriodDto"];
+            /** @description The 30 days before that. */
+            previous: components["schemas"]["StatsPeriodDto"];
+        };
+        StatusPageDto: {
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            /** Format: uuid */
+            id: string;
+            isPublished: boolean;
+            monitors: components["schemas"]["StatusPageMonitorDto"][];
+            /** @example https://pulsenote.eu/status/acme */
+            publicUrl: string;
+            /** @example acme */
+            slug: string;
+            /** @example Acme status */
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        StatusPageMonitorDto: {
+            displayName: string;
+            /** Format: uuid */
+            monitorId: string;
+            /** @description The monitor’s own name, as in Pulsecheck. */
+            monitorName: string;
+            /** @enum {string} */
+            monitorStatus: "pending" | "up" | "down" | "paused";
+            /** @description 0-based display order. */
+            position: number;
+        };
+        StatusPageMonitorInput: {
+            /** @description The name the public sees. Defaults to the monitor’s name. */
+            displayName?: string;
+            /** Format: uuid */
+            monitorId: string;
+        };
+        StatusPageRemovedDto: {
+            /** @example Status page removed */
+            message: string;
         };
         StreamStatsDto: {
             /**
@@ -955,13 +1643,67 @@ export interface components {
              * @description From address for this domain. Must be on the domain itself.
              */
             fromEmail?: string;
-            /** @description Display name recipients see for mail sent from this domain. Set it per domain when one account sends under several brands. Empty string clears it and falls back to the account name. */
+            /** @description Display name recipients see for mail sent from this domain. Set it per domain when one account sends under several brands. Empty string clears it and falls back to the account name. May not contain < > or a line break. */
             fromName?: string;
             /** @description Make this the domain used when a send omits `from`. */
             isDefault?: boolean;
         };
+        UpdateEscalationPolicyDto: {
+            /**
+             * @description The policy for every monitor without its own. At most one per account; setting it moves the flag here.
+             * @default false
+             */
+            isDefault?: boolean;
+            /** @example Business hours on-call */
+            name?: string;
+            /** @description Repeat the last step this often until somebody acknowledges, at most 12 times. Null (the default): the last step goes out once. */
+            repeatLastStepMinutes?: number | null;
+            steps?: components["schemas"]["EscalationStepDto"][];
+        };
+        UpdateMonitorDto: {
+            /**
+             * Format: uuid
+             * @description Escalation policy for this monitor's incidents. Null or omitted: the account's default policy.
+             */
+            escalationPolicyId?: string | null;
+            /** @description Exact status code to require. Omit or null for any 2xx. */
+            expectedStatus?: number | null;
+            /**
+             * @description Heartbeat only: how late a ping may be before it counts as missed.
+             * @default 300
+             */
+            graceSeconds?: number;
+            /**
+             * @description Seconds between checks (HTTP) or between expected pings (heartbeat). Floor depends on the plan.
+             * @example 300
+             */
+            intervalSeconds?: number;
+            /** @description Defaults to the host for HTTP monitors. */
+            name?: string;
+            /**
+             * @description Warn before the certificate expires (https only).
+             * @default true
+             */
+            sslCheck?: boolean;
+            /** @default 10000 */
+            timeoutMs?: number;
+            /**
+             * @description Required for HTTP monitors, rejected for heartbeats. http/https only, public addresses only.
+             * @example https://example.com/health
+             */
+            url?: string;
+        };
+        UpdateStatusPageDto: {
+            description?: string | null;
+            isPublished?: boolean;
+            /** @description The full monitor list, in display order, replacing what the page had. Applied in the same transaction as the other fields: either all of it changes or none. Omit to leave the monitors as they are. */
+            monitors?: components["schemas"]["StatusPageMonitorInput"][];
+            /** @description Changing it retires the old address; only this account can take it back for 30 days. */
+            slug?: string;
+            title?: string;
+        };
         UpsertTemplateDto: {
-            /** @description Template body (HTML). Supports variable interpolation. */
+            /** @description Template body (HTML). Handlebars variables, #if, #unless, #each, #with and lookup; partials and decorators are not supported. */
             body: string;
             /** @description Locale of this variant (e.g. en, pl). Defaults to en. */
             locale?: string;
@@ -985,6 +1727,153 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAlertChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertChannelDto"][];
+                };
+            };
+        };
+    };
+    createAlertChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAlertChannelDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertChannelDto"];
+                };
+            };
+            /** @description Not a Slack incoming-webhook URL, or e-mail addresses missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Channel limit reached, or a role or key that may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAlertChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertChannelDto"];
+                };
+            };
+            /** @description No such alert channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteAlertChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertChannelRemovedDto"];
+                };
+            };
+            /** @description No such alert channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testAlertChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertChannelTestDto"];
+                };
+            };
+            /** @description An e-mail channel: it receives the next alert instead */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such alert channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listDestinations: {
         parameters: {
             query?: never;
@@ -1263,6 +2152,171 @@ export interface operations {
             };
         };
     };
+    listEscalationPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationPolicyDto"][];
+                };
+            };
+        };
+    };
+    createEscalationPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEscalationPolicyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationPolicyDto"];
+                };
+            };
+            /** @description Invalid steps: the first is not at 0 minutes, delays not increasing, more steps than the plan allows, or an unknown alert channel */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Policy limit reached, or a role or key that may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another policy became the default at the same moment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getEscalationPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationPolicyDto"];
+                };
+            };
+            /** @description No such escalation policy */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteEscalationPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationPolicyRemovedDto"];
+                };
+            };
+            /** @description No such escalation policy */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateEscalationPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEscalationPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationPolicyDto"];
+                };
+            };
+            /** @description Invalid steps */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such escalation policy */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another policy became the default at the same moment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sendMessage: {
         parameters: {
             query?: never;
@@ -1286,14 +2340,325 @@ export interface operations {
             };
         };
     };
+    listMonitors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDto"][];
+                };
+            };
+        };
+    };
+    createMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMonitorDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDto"];
+                };
+            };
+            /** @description Invalid or non-public URL, interval under the plan floor, or an unknown escalationPolicyId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan limit reached, or a role or key that may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDto"];
+                };
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorRemovedDto"];
+                };
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMonitorDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDto"];
+                };
+            };
+            /** @description Invalid or non-public URL, interval under the plan floor, a URL on a heartbeat, or an unknown escalationPolicyId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMonitorChecks: {
+        parameters: {
+            query?: {
+                limit?: unknown;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorCheckDto"][];
+                };
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMonitorIncidents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorIncidentDto"][];
+                };
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pauseMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDto"];
+                };
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resumeMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDto"];
+                };
+            };
+            /** @description Resuming would exceed the plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rotateMonitorToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDto"];
+                };
+            };
+            /** @description Not a heartbeat monitor */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such monitor for this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listNotifications: {
         parameters: {
             query?: {
+                channel?: "email" | "slack" | "teams" | "discord" | "google_chat" | "webhook";
                 limit?: number;
                 page?: number;
                 /** @description Match recipient or subject (case-insensitive). */
                 search?: string;
-                status?: "PENDING" | "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "BOUNCED" | "SANDBOX";
+                /** @description Only messages created at or after this ISO 8601 time. */
+                since?: string;
+                /** @description One status, or several separated by commas (e.g. `FAILED,BOUNCED`). Values: PENDING, QUEUED, SENT, DELIVERED, FAILED, BOUNCED, SANDBOX, SCHEDULED, CANCELED. */
+                status?: string;
             };
             header?: never;
             path?: never;
@@ -1334,6 +2699,82 @@ export interface operations {
             };
             /** @description Notification not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rescheduleNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleNotificationDto"];
+            };
+        };
+        responses: {
+            /** @description Rescheduled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescheduleNotificationResponseDto"];
+                };
+            };
+            /** @description Notification not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The message is not scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelNotificationResponseDto"];
+                };
+            };
+            /** @description Notification not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The message is not scheduled */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1421,6 +2862,285 @@ export interface operations {
             };
         };
     };
+    listStatusPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageDto"][];
+                };
+            };
+        };
+    };
+    createStatusPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStatusPageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageDto"];
+                };
+            };
+            /** @description Invalid or reserved address, or a monitor listed twice */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan limit reached, or a role or key that may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A monitor is not this tenant’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The address is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStatusPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageDto"];
+                };
+            };
+            /** @description No such status page */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteStatusPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageRemovedDto"];
+                };
+            };
+            /** @description No such status page */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateStatusPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStatusPageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageDto"];
+                };
+            };
+            /** @description Invalid or reserved address, or a monitor listed twice */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such status page, or a monitor is not this tenant’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The address is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setStatusPageMonitors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStatusPageMonitorsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageDto"];
+                };
+            };
+            /** @description A monitor listed twice */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such status page, or a monitor is not this tenant’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    attachStatusPageMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusPageMonitorInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageDto"];
+                };
+            };
+            /** @description No such status page, or a monitor is not this tenant’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already on the page */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    detachStatusPageMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                monitorId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPageDto"];
+                };
+            };
+            /** @description No such status page, or the monitor is not on it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listSuppressions: {
         parameters: {
             query?: never;
@@ -1484,6 +3204,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SuppressionRemovedDto"];
                 };
+            };
+            /** @description Caller is not an owner or admin of the tenant */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description No such suppression for this tenant */
             404: {
