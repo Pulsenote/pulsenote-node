@@ -2,10 +2,13 @@ import type { RequestOverrides, Transport } from '../http.js';
 import { collect, paginate } from '../pagination.js';
 import type {
   BatchSendResult,
+  CancelNotificationResult,
   ListNotificationsParams,
   Notification,
   NotificationList,
   NotificationStats,
+  RescheduleNotificationParams,
+  RescheduleNotificationResult,
   SendEmailParams,
   SendEmailResult,
 } from '../types.js';
@@ -40,6 +43,9 @@ export class Notifications {
    *   html: '<h1>Hi</h1>',
    * });
    * ```
+   *
+   * Pass `sendAt` to send later instead: the result then carries
+   * `status: 'SCHEDULED'` and `scheduledAt`.
    *
    * @throws {PermissionDeniedError} when `from` is outside your verified domains.
    *   Having *no* verified domain is not an error — it returns a sandbox result.
@@ -161,6 +167,47 @@ export class Notifications {
     options: RequestOverrides = {},
   ): Promise<Notification[]> {
     return collect(this.iterate(params, options));
+  }
+
+  /**
+   * Move a message sent with `sendAt` to another time, while it is still
+   * scheduled. A time already reached sends it now.
+   *
+   * ```ts
+   * await pulsenote.notifications.reschedule(id, { sendAt: '2026-12-24T09:00:00+01:00' });
+   * ```
+   *
+   * @throws {ConflictError} once the message has been released, or when it was
+   *   never scheduled.
+   */
+  async reschedule(
+    id: string,
+    params: RescheduleNotificationParams,
+    options: RequestOverrides = {},
+  ): Promise<RescheduleNotificationResult> {
+    const { data } = await this.transport.request<RescheduleNotificationResult>({
+      method: 'PATCH',
+      path: `/api/v1/notifications/${pathSegment(id, 'id')}`,
+      body: params,
+      ...options,
+    });
+    return data;
+  }
+
+  /**
+   * Cancel a message sent with `sendAt` before it goes out. It is never sent,
+   * and its recipients go back to the plan allowance.
+   *
+   * @throws {ConflictError} once the message has been released, or when it was
+   *   never scheduled.
+   */
+  async cancel(id: string, options: RequestOverrides = {}): Promise<CancelNotificationResult> {
+    const { data } = await this.transport.request<CancelNotificationResult>({
+      method: 'POST',
+      path: `/api/v1/notifications/${pathSegment(id, 'id')}/cancel`,
+      ...options,
+    });
+    return data;
   }
 
   /** Totals by status, this month's volume, and a 30-day daily breakdown. */

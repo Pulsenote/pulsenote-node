@@ -36,6 +36,7 @@ const specOperations: SpecOperation[] = Object.entries(spec.paths).flatMap(([pat
 
 const ID = 'abc-123';
 const SLUG = 'welcome';
+const MONITOR_ID = 'mon-456';
 
 interface Case {
   operationId: string;
@@ -57,6 +58,11 @@ const CASES: Case[] = [
   { operationId: 'listNotifications', run: (c) => c.notifications.list() },
   { operationId: 'getNotification', run: (c) => c.notifications.retrieve(ID) },
   { operationId: 'getNotificationStats', run: (c) => c.notifications.stats() },
+  {
+    operationId: 'rescheduleNotification',
+    run: (c) => c.notifications.reschedule(ID, { sendAt: '2026-12-24T09:00:00+01:00' }),
+  },
+  { operationId: 'cancelNotification', run: (c) => c.notifications.cancel(ID) },
 
   { operationId: 'listTemplates', run: (c) => c.templates.list() },
   { operationId: 'getTemplate', run: (c) => c.templates.retrieve(ID) },
@@ -128,6 +134,79 @@ const CASES: Case[] = [
     run: (c) => c.messages.send({ to: 'ops', text: 'hi' }),
     response: { status: 202, body: { id: 'n1', status: 'QUEUED', channel: 'slack' } },
   },
+
+  { operationId: 'listMonitors', run: (c) => c.monitors.list(), response: { body: [] } },
+  {
+    operationId: 'createMonitor',
+    run: (c) => c.monitors.create({ url: 'https://acme.com' }),
+    response: { status: 201, body: {} },
+  },
+  { operationId: 'getMonitor', run: (c) => c.monitors.retrieve(ID) },
+  { operationId: 'updateMonitor', run: (c) => c.monitors.update(ID, { name: 'Acme' }) },
+  { operationId: 'deleteMonitor', run: (c) => c.monitors.delete(ID) },
+  { operationId: 'pauseMonitor', run: (c) => c.monitors.pause(ID) },
+  { operationId: 'resumeMonitor', run: (c) => c.monitors.resume(ID) },
+  { operationId: 'listMonitorChecks', run: (c) => c.monitors.checks(ID), response: { body: [] } },
+  { operationId: 'listMonitorIncidents', run: (c) => c.monitors.incidents(ID), response: { body: [] } },
+  { operationId: 'rotateMonitorToken', run: (c) => c.monitors.rotateToken(ID) },
+
+  { operationId: 'listAlertChannels', run: (c) => c.alertChannels.list(), response: { body: [] } },
+  {
+    operationId: 'createAlertChannel',
+    run: (c) => c.alertChannels.create({ type: 'email', emails: ['oncall@example.com'] }),
+    response: { status: 201, body: {} },
+  },
+  { operationId: 'getAlertChannel', run: (c) => c.alertChannels.retrieve(ID) },
+  { operationId: 'deleteAlertChannel', run: (c) => c.alertChannels.delete(ID) },
+  {
+    operationId: 'testAlertChannel',
+    run: (c) => c.alertChannels.test(ID),
+    response: { body: { status: 'sent' } },
+  },
+
+  {
+    operationId: 'listEscalationPolicies',
+    run: (c) => c.escalationPolicies.list(),
+    response: { body: [] },
+  },
+  {
+    operationId: 'createEscalationPolicy',
+    run: (c) =>
+      c.escalationPolicies.create({
+        name: 'On call',
+        steps: [{ afterMinutes: 0, alertChannelIds: [], notifyOwnersAndAdmins: true }],
+      }),
+    response: { status: 201, body: {} },
+  },
+  { operationId: 'getEscalationPolicy', run: (c) => c.escalationPolicies.retrieve(ID) },
+  {
+    operationId: 'updateEscalationPolicy',
+    run: (c) => c.escalationPolicies.update(ID, { repeatLastStepMinutes: null }),
+  },
+  { operationId: 'deleteEscalationPolicy', run: (c) => c.escalationPolicies.delete(ID) },
+
+  { operationId: 'listStatusPages', run: (c) => c.statusPages.list(), response: { body: [] } },
+  {
+    operationId: 'createStatusPage',
+    run: (c) => c.statusPages.create({ title: 'Acme status' }),
+    response: { status: 201, body: {} },
+  },
+  { operationId: 'getStatusPage', run: (c) => c.statusPages.retrieve(ID) },
+  { operationId: 'updateStatusPage', run: (c) => c.statusPages.update(ID, { isPublished: true }) },
+  { operationId: 'deleteStatusPage', run: (c) => c.statusPages.delete(ID) },
+  {
+    operationId: 'setStatusPageMonitors',
+    run: (c) => c.statusPages.setMonitors(ID, [{ monitorId: MONITOR_ID }]),
+  },
+  {
+    operationId: 'attachStatusPageMonitor',
+    run: (c) => c.statusPages.attachMonitor(ID, { monitorId: MONITOR_ID }),
+    response: { status: 201, body: {} },
+  },
+  {
+    operationId: 'detachStatusPageMonitor',
+    run: (c) => c.statusPages.detachMonitor(ID, MONITOR_ID),
+  },
 ];
 
 describe('OpenAPI coverage', () => {
@@ -153,7 +232,10 @@ describe('OpenAPI coverage', () => {
       const { client, requests } = createTestClient(testCase.response ?? { body: {} });
       await testCase.run(client);
 
-      const expectedPath = operation!.path.replace('{id}', ID).replace('{slug}', SLUG);
+      const expectedPath = operation!.path
+        .replace('{id}', ID)
+        .replace('{slug}', SLUG)
+        .replace('{monitorId}', MONITOR_ID);
 
       expect(requests).toHaveLength(1);
       expect(requests[0]?.method).toBe(operation!.method);

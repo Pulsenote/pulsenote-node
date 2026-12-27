@@ -255,6 +255,8 @@ PulsenoteProvider({
 | `iterate({ ... })` | lazy `AsyncGenerator` over every page |
 | `listAll({ ... })` | every page collected into an array |
 | `stats()` | `GET /api/v1/notifications/stats` |
+| `reschedule(id, { sendAt })` | `PATCH /api/v1/notifications/{id}` |
+| `cancel(id)` | `POST /api/v1/notifications/{id}/cancel` |
 
 Exactly one content source must be supplied to `send` — `html`, `text`, `templateId`
 or `templateSlug`. The type system enforces it:
@@ -279,6 +281,28 @@ case-insensitively.
 
 Building the payload dynamically and cannot satisfy the union? Cast through the
 looser `SendEmailPayload` type: `send(payload as SendEmailParams)`.
+
+#### Scheduled sending
+
+Pass `sendAt` — an ISO 8601 time with a timezone offset, or a `Date` — to send later,
+at most 30 days ahead. Every check (allowance, sender domain, template) runs when you
+call `send`; the result comes back `SCHEDULED` with `scheduledAt`:
+
+```ts
+const { id, status, scheduledAt } = await pulsenote.notifications.send({
+  to: 'greg@example.com',
+  templateSlug: 'trial-ending',
+  sendAt: '2026-12-24T09:00:00+01:00',
+});
+// status === 'SCHEDULED', scheduledAt === '2026-12-24T08:00:00.000Z'
+
+await pulsenote.notifications.reschedule(id, { sendAt: '2026-12-27T09:00:00+01:00' });
+await pulsenote.notifications.cancel(id); // never sent; the allowance is given back
+```
+
+`sendAt` works in `sendBatch` too, per message. It cannot be combined with
+`attachments`. A time a few seconds away, or up to an hour in the past, sends now.
+`reschedule` and `cancel` reject with a `ConflictError` once the message has gone out.
 
 #### Batch sending
 
@@ -391,6 +415,104 @@ each request to your endpoint carries `X-Pulsenote-Signature: sha256=<hex HMAC o
 raw body>`. `messages.send` is not retried automatically, for the same reason as
 `notifications.send`.
 
+### Pulsecheck — uptime and cron monitoring
+
+`pulsenote.monitors`, `alertChannels`, `escalationPolicies` and `statusPages` drive
+[Pulsecheck](https://pulsenote.eu/#pulsecheck) with the same API key. An **HTTP**
+monitor checks a URL (status code and certificate expiry) from Amsterdam; a
+**heartbeat** monitor waits for your job to call its `pingUrl` and alerts when a run
+is missed.
+
+#### Heartbeat for a cron job
+
+Create the monitor once:
+
+```ts
+const monitor = await pulsenote.monitors.create({
+  type: 'heartbeat',
+  name: 'Nightly backup',
+  intervalSeconds: 86_400, // runs daily
+  graceSeconds: 1_800,     // may be 30 minutes late before it counts as missed
+});
+
+console.log(monitor.pingUrl); // https://api.pulsenote.eu/ping/…
+```
+
+Then ping it at the end of every run. The ping URL needs no API key, so the job does
+not need the SDK — `curl` is enough:
+
+```cron
+0 3 * * *  /usr/local/bin/backup.sh && curl -fsS -m 10 --retry 3 "$BACKUP_PING_URL" > /dev/null
+```
+
+Calling `pingUrl + '/fail'` reports a failed run and opens an incident at once,
+instead of waiting for the missed ping. See [`examples/heartbeat.ts`](examples/heartbeat.ts)
+for the same thing from Node. `monitors.rotateToken(id)` issues a new ping URL and
+retires the old one.
+
+#### HTTP monitors, alerts and status pages
+
+```ts
+const site = await pulsenote.monitors.create({ url: 'https://acme.com' });
+
+const slack = await pulsenote.alertChannels.create({
+  type: 'slack',
+  webhookUrl: process.env.SLACK_WEBHOOK_URL!,
+});
+
+await pulsenote.escalationPolicies.create({
+  name: 'On call',
+  isDefault: true,
+  steps: [
+    { afterMinutes: 0, alertChannelIds: [slack.id], notifyOwnersAndAdmins: false },
+    { afterMinutes: 15, alertChannelIds: [], notifyOwnersAndAdmins: true },
+  ],
+});
+
+const page = await pulsenote.statusPages.create({
+  title: 'Acme status',
+  slug: 'acme',
+  isPublished: true,
+  monitors: [{ monitorId: site.id, displayName: 'Website' }],
+});
+console.log(page.publicUrl); // https://pulsenote.eu/status/acme
+```
+
+| Method | Endpoint |
+|---|---|
+| `monitors.list()` | `GET /api/v1/monitors` |
+| `monitors.create(params)` | `POST /api/v1/monitors` |
+| `monitors.retrieve(id)` | `GET /api/v1/monitors/{id}` |
+| `monitors.update(id, params)` | `PATCH /api/v1/monitors/{id}` |
+| `monitors.delete(id)` | `DELETE /api/v1/monitors/{id}` |
+| `monitors.pause(id)` / `resume(id)` | `POST /api/v1/monitors/{id}/pause` · `/resume` |
+| `monitors.checks(id, { limit })` | `GET /api/v1/monitors/{id}/checks` |
+| `monitors.incidents(id)` | `GET /api/v1/monitors/{id}/incidents` |
+| `monitors.rotateToken(id)` | `POST /api/v1/monitors/{id}/rotate-token` |
+| `alertChannels.list()` | `GET /api/v1/alert-channels` |
+| `alertChannels.create(params)` | `POST /api/v1/alert-channels` |
+| `alertChannels.retrieve(id)` | `GET /api/v1/alert-channels/{id}` |
+| `alertChannels.delete(id)` | `DELETE /api/v1/alert-channels/{id}` |
+| `alertChannels.test(id)` | `POST /api/v1/alert-channels/{id}/test` |
+| `escalationPolicies.list()` | `GET /api/v1/escalation-policies` |
+| `escalationPolicies.create(params)` | `POST /api/v1/escalation-policies` |
+| `escalationPolicies.retrieve(id)` | `GET /api/v1/escalation-policies/{id}` |
+| `escalationPolicies.update(id, params)` | `PATCH /api/v1/escalation-policies/{id}` |
+| `escalationPolicies.delete(id)` | `DELETE /api/v1/escalation-policies/{id}` |
+| `statusPages.list()` | `GET /api/v1/status-pages` |
+| `statusPages.create(params)` | `POST /api/v1/status-pages` |
+| `statusPages.retrieve(id)` | `GET /api/v1/status-pages/{id}` |
+| `statusPages.update(id, params)` | `PATCH /api/v1/status-pages/{id}` |
+| `statusPages.delete(id)` | `DELETE /api/v1/status-pages/{id}` |
+| `statusPages.setMonitors(id, monitors)` | `PUT /api/v1/status-pages/{id}/monitors` |
+| `statusPages.attachMonitor(id, { monitorId, displayName })` | `POST /api/v1/status-pages/{id}/monitors` |
+| `statusPages.detachMonitor(id, monitorId)` | `DELETE /api/v1/status-pages/{id}/monitors/{monitorId}` |
+
+In `update` calls `null` resets a field: `expectedStatus: null` accepts any 2xx again,
+`escalationPolicyId: null` goes back to the account default, `repeatLastStepMinutes:
+null` sends the last escalation step once. Plan limits (monitors, status pages) answer
+with a `PermissionDeniedError`.
+
 ## Errors
 
 Every failure rejects with a `PulsenoteError` subclass:
@@ -436,8 +558,8 @@ exponential backoff and jitter (`maxRetries: 2` by default).
 `POST` is treated as unsafe: the API has no idempotency keys, so replaying
 `notifications.send` would deliver the email twice. A `POST` is therefore only retried
 on `429`, where the rate-limit guard rejected the request before it did any work. The
-two read-only `POST` endpoints — `templates.render` and `domains.verify` — opt back in
-internally.
+`POST` endpoints that are safe to repeat — `templates.render`, `domains.verify`,
+`monitors.pause` and `monitors.resume` — opt back in internally.
 
 `Retry-After` is honoured up to `maxRetryAfter` (30s). Beyond that the `RateLimitError`
 is thrown so your own scheduler can decide what to do.
@@ -486,7 +608,8 @@ const { data, status, headers, rateLimit } = await pulsenote.rawRequest({
 ## Scope
 
 The SDK covers the **data plane** — the endpoints authenticated with your `X-API-Key`
-(notifications, templates, domains, suppressions, destinations). Account management (auth, team, billing, GDPR)
+(notifications, templates, domains, suppressions, destinations, and Pulsecheck monitors,
+alert channels, escalation policies and status pages). Account management (auth, team, billing, GDPR)
 uses JWT auth and belongs to the dashboard, not to customer integrations, so it is
 deliberately out of scope.
 
