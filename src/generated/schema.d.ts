@@ -85,7 +85,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get a destination */
+        get: operations["getDestination"];
         put?: never;
         post?: never;
         /** Remove a destination */
@@ -140,7 +141,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get a sender domain */
+        get: operations["getDomain"];
         put?: never;
         post?: never;
         /**
@@ -152,7 +154,7 @@ export interface paths {
         head?: never;
         /**
          * Update a sender domain
-         * @description Change the from address, display name or default flag. The domain name itself is not editable — that is a different SES identity with different DNS records.
+         * @description Change the from address, display name or default flag. The domain name itself is not editable — that is a different SES identity with different DNS records. `isDefault: true` moves the default here from any other domain; `isDefault: false` only clears it on this one, leaving the account without a default.
          */
         patch: operations["updateDomain"];
         trace?: never;
@@ -824,6 +826,13 @@ export interface components {
              * @example hooks.slack.com/…/AbCd
              */
             displayHint: string;
+            /**
+             * @description E-mail channels only: the recipients, lower-cased. Never present on a Slack channel.
+             * @example [
+             *       "oncall@example.com"
+             *     ]
+             */
+            emails?: string[];
             /** Format: uuid */
             id: string;
             /** Format: date-time */
@@ -856,6 +865,27 @@ export interface components {
             /** @enum {string} */
             status: "CANCELED";
         };
+        CheckedDnsRecordDto: {
+            /** @description What is published at that name today, when relevant. */
+            found?: string[];
+            /** @description Record name/host. */
+            name: string;
+            /** @description Why the record is not `ok`, in words you can act on. */
+            note?: string;
+            /** @description Priority (MX records only). */
+            priority?: number;
+            /** @description What this record is for. */
+            purpose: string;
+            /**
+             * @description `ok`: published (an SPF record that already includes amazonses.com and any DMARC policy count). `missing`: nothing at that name — publish it. `conflict`: something else is published at that name (a second SPF or DMARC record, or a CNAME pointing elsewhere) — merge or replace it, do not add a second one. `unknown`: the lookup failed; try again later.
+             * @enum {string}
+             */
+            state: "ok" | "missing" | "conflict" | "unknown";
+            /** @enum {string} */
+            type: "CNAME" | "MX" | "TXT";
+            /** @description Record value. */
+            value: string;
+        };
         CreateAlertChannelDto: {
             /**
              * @description E-mail only: up to 10 extra recipients beyond the team's owners and admins.
@@ -879,6 +909,11 @@ export interface components {
             /** Format: date-time */
             brokenAt?: string | null;
             brokenReason?: string | null;
+            /**
+             * @description Slack destinations set up with an app token only: the channel it posts to, as stored (a lower-case name without `#`, or a channel ID). The token is never returned.
+             * @example ops-alerts
+             */
+            channel?: string;
             /** Format: date-time */
             createdAt: string;
             /** @description The URL with everything secret left out. */
@@ -978,6 +1013,11 @@ export interface components {
             /** Format: date-time */
             brokenAt?: string | null;
             brokenReason?: string | null;
+            /**
+             * @description Slack destinations set up with an app token only: the channel it posts to, as stored (a lower-case name without `#`, or a channel ID). The token is never returned.
+             * @example ops-alerts
+             */
+            channel?: string;
             /** Format: date-time */
             createdAt: string;
             /** @description The URL with everything secret left out. */
@@ -1006,14 +1046,25 @@ export interface components {
             /** @description Record value. */
             value: string;
         };
+        DnsRecordsSummaryDto: {
+            conflict: number;
+            missing: number;
+            ok: number;
+            total: number;
+            unknown: number;
+        };
         DomainDnsRecordsDto: {
             dkimVerified: boolean;
             dmarcVerified: boolean;
             domain: string;
-            records: components["schemas"]["DnsRecordDto"][];
+            /** @description Whether the ownership TXT record at `_pulsenote.<domain>` has been found. Checked once: after that it stays true. */
+            ownershipVerified: boolean;
+            /** @description Every record the domain needs, each checked against live DNS. */
+            records: components["schemas"]["CheckedDnsRecordDto"][];
             spfVerified: boolean;
             /** @enum {string} */
             status: "PENDING" | "VERIFYING" | "VERIFIED" | "FAILED";
+            summary: components["schemas"]["DnsRecordsSummaryDto"];
         };
         DomainDto: {
             /** Format: date-time */
@@ -1059,6 +1110,21 @@ export interface components {
             contentType?: string;
             /** @description File name shown to the recipient, e.g. `invoice-2026-08.pdf`. */
             filename: string;
+        };
+        /** @description The body of every error response. `message` is a list when the request body failed validation (one entry per problem), a sentence otherwise. */
+        ErrorResponse: {
+            /**
+             * @description The HTTP reason phrase. Absent on a few responses, such as 429 from the rate limiter.
+             * @example Not Found
+             */
+            error?: string;
+            /** @description What went wrong, in words you can show or log. */
+            message: string | string[];
+            /**
+             * @description The HTTP status, repeated.
+             * @example 404
+             */
+            statusCode: number;
         };
         EscalationPolicyDto: {
             /** Format: date-time */
@@ -1615,6 +1681,10 @@ export interface components {
             isActive: boolean;
             /** @description Locale of this variant. */
             locale: string;
+            /** @description Arbitrary template metadata, as given on create or update. */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
             name: string;
             slug: string;
             subject?: string;
@@ -1645,7 +1715,7 @@ export interface components {
             fromEmail?: string;
             /** @description Display name recipients see for mail sent from this domain. Set it per domain when one account sends under several brands. Empty string clears it and falls back to the account name. May not contain < > or a line break. */
             fromName?: string;
-            /** @description Make this the domain used when a send omits `from`. */
+            /** @description `true` makes this the domain used when a send omits `from`, and clears the flag on every other domain of the account (there is at most one default). The default applies only while the domain is verified. `false` clears the flag on this domain only: no other domain is promoted, and until one is made default again a send without `from` uses one of the verified domains, with no guaranteed choice. Omitted leaves the flag as it is. */
             isDefault?: boolean;
         };
         UpdateEscalationPolicyDto: {
@@ -1713,8 +1783,8 @@ export interface components {
             };
             /** @description Human-readable template name. */
             name: string;
-            /** @description URL-safe identifier, unique per tenant + locale. */
-            slug: string;
+            /** @description URL-safe identifier, unique per tenant + locale. On create, when omitted or empty, it is derived from the name ("Order Confirmed" → "order-confirmed"). On update, omitted or empty keeps the current slug. */
+            slug?: string;
             /** @description Subject line. Supports template variables. */
             subject?: string;
         };
@@ -1772,14 +1842,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Channel limit reached, or a role or key that may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -1807,7 +1881,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -1835,7 +1911,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -1863,14 +1941,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such alert channel */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -1912,6 +1994,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreatedDestinationDto"];
+                };
+            };
+        };
+    };
+    getDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationDto"];
+                };
+            };
+            /** @description No such destination */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2003,7 +2115,40 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Domain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainDto"];
+                };
+            };
+            /** @description Domain not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2030,7 +2175,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2063,14 +2210,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Domain not found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2099,7 +2250,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2128,7 +2281,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2197,21 +2352,27 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Policy limit reached, or a role or key that may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Another policy became the default at the same moment */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2239,7 +2400,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2267,7 +2430,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2299,21 +2464,27 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such escalation policy */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Another policy became the default at the same moment */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2385,14 +2556,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Plan limit reached, or a role or key that may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2420,7 +2595,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2448,7 +2625,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2480,14 +2659,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such monitor for this tenant */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2517,7 +2700,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2545,7 +2730,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2573,7 +2760,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2601,14 +2790,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such monitor for this tenant */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2636,14 +2829,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such monitor for this tenant */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2702,7 +2899,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2735,14 +2934,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description The message is not scheduled */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2771,14 +2974,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description The message is not scheduled */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2831,14 +3038,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Rate limit exceeded */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2907,28 +3118,36 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Plan limit reached, or a role or key that may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description A monitor is not this tenant’s */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description The address is taken */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2956,7 +3175,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -2984,7 +3205,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3016,21 +3239,27 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such status page, or a monitor is not this tenant’s */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description The address is taken */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3062,14 +3291,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such status page, or a monitor is not this tenant’s */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3101,14 +3334,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Already on the page */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3137,7 +3374,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3210,14 +3449,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description No such suppression for this tenant */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3293,7 +3536,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3416,14 +3661,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Plan template limit reached */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
